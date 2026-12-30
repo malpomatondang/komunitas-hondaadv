@@ -5,9 +5,16 @@
   const toast = t => { $('#toast').textContent = t; clearTimeout(waktu); waktu = setTimeout(() => { $('#toast').textContent = ''; }, 3500); };
   const rute = () => location.hash.slice(1) || 'beranda';
 
+  /* tema: pilihan pengunjung, atau ikut pengaturan perangkat bila belum memilih */
+  const sistem = matchMedia('(prefers-color-scheme: dark)');
+  const gelap = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : sistem.matches; };
+  const IKON = {
+    bulan: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" fill="currentColor"/></svg>',
+    matahari: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
   function kerangka(h) {
     const awal = h.split('-')[0], aktif = awal === 'chapter' || awal === 'member' ? 'regional' : awal;
-    $('#top').innerHTML = `<div class="bar"><a class="logo" href="#beranda">${LOGO}<span>${SITE.nama}<small>HAI</small></span></a><nav id="nav" aria-label="Menu utama">${MENU.map(([k, t]) => `<a href="#${k}"${aktif === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>${Store.admin ? '<a class="btn main" href="#admin">Admin</a>' : ''}<button id="burger" data-act="menu" aria-expanded="false" aria-controls="nav">Menu</button></div>`;
+    $('#top').innerHTML = `<div class="bar"><a class="logo" href="#beranda">${LOGO}<span>${SITE.nama}<small>HAI</small></span></a><nav id="nav" aria-label="Menu utama">${MENU.map(([k, t]) => `<a href="#${k}"${aktif === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>${Store.admin ? '<a class="btn main" href="#admin">Admin</a>' : ''}<button id="tema" data-act="tema" aria-label="${gelap() ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}" title="${gelap() ? 'Mode terang' : 'Mode gelap'}">${gelap() ? IKON.matahari : IKON.bulan}</button><button id="burger" data-act="menu" aria-expanded="false" aria-controls="nav">Menu</button></div>`;
     $('#foot').innerHTML = `<div class="band"><div class="two"><div><img class="lambang" src="img/logo.png" alt="Logo ${SITE.nama}"><p>${SITE.alamat}</p><p>${SITE.email}</p></div><div>${MENU.slice(1).map(([k, t]) => `<a href="#${k}">${t}</a>`).join('')}</div><div>${SITE.sosmed.map(([n, u]) => u ? luar(u, n) : `<span class="nanti">${n}, tautan menyusul</span>`).join('')}<a href="#admin">Masuk admin</a></div></div><p class="small">© ${new Date().getFullYear()} ${SITE.nama}. Situs komunitas, bukan situs resmi PT Astra Honda Motor.</p></div>`;
   }
 
@@ -44,6 +51,11 @@
     ubahberita(b) { kerja.tab = 'berita'; kerja.berita = b.dataset.id; location.hash = 'admin'; },
     sampul(b) { Store.aturFoto(b.dataset.id, f => [f.splice(+b.dataset.n, 1)[0], ...f]); tampil(); toast('Sampul diganti.'); },
     hapusfoto(b) { Store.aturFoto(b.dataset.id, f => f.filter((_, i) => i !== +b.dataset.n)); tampil(); toast('Foto dihapus.'); },
+    tema() {
+      const t = gelap() ? 'light' : 'dark'; document.documentElement.dataset.theme = t;
+      try { localStorage.setItem('hai-tema', t); } catch (e) { /* tetap berlaku sampai halaman ditutup */ }
+      kerangka(rute()); $('#tema').focus();
+    },
     menu(b) { b.setAttribute('aria-expanded', $('#nav').classList.toggle('open')); },
     saring(b) { const { grup, v } = b.dataset; saring[grup] = v; tampil(); fokus('v', v); },
     bulan(b) { const [y, m] = saring.bulan.split('-').map(Number), d = new Date(y, m - 1 + +b.dataset.n, 1), n = b.dataset.n; saring.bulan = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; tampil(); fokus('n', n); },
@@ -89,6 +101,7 @@
     const p = e.target.selectionStart, i = e.target.id; saring[k] = e.target.value; tampil(); const c = $('#' + i); c.focus({ preventScroll: true }); c.setSelectionRange(p, p);
   });
   document.addEventListener('change', e => { if (e.target.id === 'pilihberita') { kerja.berita = e.target.value; tampil(); $('#pilihberita').focus(); } if (e.target.id === 'pilihchapter') { kerja.chapter = e.target.value; tampil(); $('#pilihchapter').focus(); } });
+  sistem.addEventListener('change', () => kerangka(rute()));
   addEventListener('hashchange', () => { if (box.open) box.close(); saring.member = ''; tampil(true); });
   tampil();
 }
